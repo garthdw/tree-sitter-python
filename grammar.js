@@ -88,6 +88,10 @@ module.exports = grammar({
     ')',
     '}',
     'except',
+
+    // A line continuation at the end of input has no new line for the `line_continuation` token to
+    // match, so the external scanner matches it.
+    $.line_continuation,
   ],
 
   inline: $ => [
@@ -1191,7 +1195,7 @@ module.exports = grammar({
 
     comment: _ => token(seq('#', /.*/)),
 
-    line_continuation: _ => token(seq('\\', choice(seq(optional('\r'), '\n'), '\0'))),
+    line_continuation: _ => token(seq('\\', optional('\r'), '\n')),
 
     positional_separator: _ => '/',
     keyword_separator: _ => '*',
