@@ -58,8 +58,6 @@ module.exports = grammar({
   ],
 
   supertypes: $ => [
-    $._simple_statement,
-    $._compound_statement,
     $.expression,
     $.primary_expression,
     $.pattern,
