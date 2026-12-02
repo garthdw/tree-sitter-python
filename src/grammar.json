@@ -1676,6 +1676,23 @@
         }
       ]
     },
+    "_star_expression": {
+      "type": "PREC",
+      "value": -1,
+      "content": {
+        "type": "SEQ",
+        "members": [
+          {
+            "type": "STRING",
+            "value": "*"
+          },
+          {
+            "type": "SYMBOL",
+            "name": "primary_expression"
+          }
+        ]
+      }
+    },
     "dictionary_splat": {
       "type": "SEQ",
       "members": [
@@ -3585,6 +3602,15 @@
         {
           "type": "SYMBOL",
           "name": "as_pattern"
+        },
+        {
+          "type": "ALIAS",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_star_expression"
+          },
+          "named": true,
+          "value": "list_splat"
         }
       ]
     },
@@ -3690,15 +3716,6 @@
         {
           "type": "SYMBOL",
           "name": "ellipsis"
-        },
-        {
-          "type": "ALIAS",
-          "content": {
-            "type": "SYMBOL",
-            "name": "list_splat_pattern"
-          },
-          "named": true,
-          "value": "list_splat"
         }
       ]
     },

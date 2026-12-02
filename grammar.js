@@ -427,6 +427,11 @@ module.exports = grammar({
       $.expression,
     ),
 
+    _star_expression: $ => prec(-1, seq(
+      '*',
+      $.primary_expression,
+    )),
+
     dictionary_splat: $ => seq(
       '**',
       $.expression,
@@ -749,6 +754,7 @@ module.exports = grammar({
       $.conditional_expression,
       $.named_expression,
       $.as_pattern,
+      alias($._star_expression, $.list_splat),
     ),
 
     primary_expression: $ => choice(
@@ -777,7 +783,6 @@ module.exports = grammar({
       $.parenthesized_expression,
       $.generator_expression,
       $.ellipsis,
-      alias($.list_splat_pattern, $.list_splat),
     ),
 
     not_operator: $ => prec(PREC.not, seq(
