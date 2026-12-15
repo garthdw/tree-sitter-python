@@ -215,11 +215,15 @@ bool tree_sitter_python_external_scanner_scan(void *payload, TSLexer *lexer, con
     bool line_continuation_at_eof = false;
     bool skipped_extra = false;
     uint16_t indent_length = 0;
+    // As in CPython, a line that starts with backslash continuations takes its
+    // indentation from before the first of them, unless that is zero.
+    uint16_t continuation_indent_length = 0;
     int32_t first_comment_indent_length = -1;
     for (;;) {
         if (lexer->lookahead == '\n') {
             found_end_of_line = true;
             indent_length = 0;
+            continuation_indent_length = 0;
             skip(lexer);
         } else if (lexer->lookahead == ' ') {
             indent_length++;
@@ -261,6 +265,7 @@ bool tree_sitter_python_external_scanner_scan(void *payload, TSLexer *lexer, con
             }
             skip(lexer);
             indent_length = 0;
+            continuation_indent_length = 0;
         } else if (lexer->lookahead == '\\') {
             advance(lexer);
             if (lexer->lookahead == '\r') {
@@ -278,6 +283,9 @@ bool tree_sitter_python_external_scanner_scan(void *payload, TSLexer *lexer, con
             }
             if (lexer->lookahead == '\n') {
                 skipped_extra = true;
+                if (found_end_of_line && continuation_indent_length == 0) {
+                    continuation_indent_length = indent_length;
+                }
                 skip(lexer);
             } else {
                 return false;
@@ -287,6 +295,9 @@ bool tree_sitter_python_external_scanner_scan(void *payload, TSLexer *lexer, con
             found_end_of_line = true;
             break;
         } else {
+            if (continuation_indent_length > 0) {
+                indent_length = continuation_indent_length;
+            }
             break;
         }
     }

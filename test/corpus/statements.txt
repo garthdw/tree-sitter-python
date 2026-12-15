@@ -1875,3 +1875,65 @@ if a:
         consequence: (block
           (expression_statement
             (identifier)))))))
+
+================================================================================
+Line continuations at the start of an indented line
+================================================================================
+
+if True:
+    \
+        1
+    \
+2
+else:
+    3
+if a:
+    \
+	y
+    @d
+    \
+        def f(): pass
+z
+class C:
+\
+    x
+
+--------------------------------------------------------------------------------
+
+(module
+  (if_statement
+    condition: (true)
+    (line_continuation)
+    consequence: (block
+      (expression_statement
+        (integer))
+      (line_continuation)
+      (expression_statement
+        (integer)))
+    alternative: (else_clause
+      body: (block
+        (expression_statement
+          (integer)))))
+  (if_statement
+    condition: (identifier)
+    (line_continuation)
+    consequence: (block
+      (expression_statement
+        (identifier))
+      (decorated_definition
+        (decorator
+          (identifier))
+        (line_continuation)
+        definition: (function_definition
+          name: (identifier)
+          parameters: (parameters)
+          body: (block
+            (pass_statement))))))
+  (expression_statement
+    (identifier))
+  (class_definition
+    name: (identifier)
+    (line_continuation)
+    body: (block
+      (expression_statement
+        (identifier)))))
