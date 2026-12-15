@@ -551,8 +551,9 @@ unsigned tree_sitter_python_external_scanner_serialize(void *payload, char *buff
 void tree_sitter_python_external_scanner_deserialize(void *payload, const char *buffer, unsigned length) {
     Scanner *scanner = (Scanner *)payload;
 
-    array_delete(&scanner->delimiters);
-    array_delete(&scanner->indents);
+    // Runs before every token, so keep the arrays' memory.
+    array_clear(&scanner->delimiters);
+    array_clear(&scanner->indents);
     array_push(&scanner->indents, 0);
     scanner->inside_interpolated_string = false;
     scanner->comments_keep_indent = false;
