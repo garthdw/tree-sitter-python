@@ -239,6 +239,18 @@ bool tree_sitter_python_external_scanner_scan(void *payload, TSLexer *lexer, con
             }
             if (first_comment_indent_length == -1) {
                 first_comment_indent_length = (int32_t)indent_length;
+                // The remaining comments only matter for the indentation of
+                // the next line of code. When no INDENT or DEDENT can follow,
+                // stop here, so that a run of comments isn't rescanned from
+                // each of its lines.
+                bool indent_can_change =
+                    scanner->indents.size > 0 &&
+                    (valid_symbols[INDENT] ||
+                     (first_comment_indent_length < (int32_t)*array_back(&scanner->indents) &&
+                      !scanner->inside_interpolated_string));
+                if (!indent_can_change) {
+                    break;
+                }
             }
             while (lexer->lookahead && lexer->lookahead != '\n') {
                 skip(lexer);

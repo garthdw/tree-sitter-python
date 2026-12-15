@@ -49,4 +49,38 @@ mod tests {
             .set_language(&super::LANGUAGE.into())
             .expect("Error loading Python parser");
     }
+
+    /// Counts the characters the lexers step over, a deterministic proxy for
+    /// parse time that shows when a scanner rereads the same input.
+    fn lexed_characters(source: &str) -> usize {
+        use std::sync::{
+            atomic::{AtomicUsize, Ordering},
+            Arc,
+        };
+
+        let count = Arc::new(AtomicUsize::new(0));
+        let mut parser = tree_sitter::Parser::new();
+        parser.set_language(&super::LANGUAGE.into()).unwrap();
+        let counter = Arc::clone(&count);
+        parser.set_logger(Some(Box::new(move |log_type, message| {
+            if log_type == tree_sitter::LogType::Lex && message.contains(" character:") {
+                counter.fetch_add(1, Ordering::Relaxed);
+            }
+        })));
+        let tree = parser.parse(source, None).unwrap();
+        assert!(!tree.root_node().has_error());
+        count.load(Ordering::Relaxed)
+    }
+
+    #[test]
+    fn test_comment_lines_after_a_one_line_suite_are_lexed_in_linear_time() {
+        let lines = 1000;
+        let source = format!("def h(): pass\n{}", "# x\n".repeat(lines));
+        let lexed = lexed_characters(&source);
+        assert!(
+            lexed < 10 * source.len(),
+            "lexed {lexed} characters for a {}-byte source",
+            source.len()
+        );
+    }
 }
