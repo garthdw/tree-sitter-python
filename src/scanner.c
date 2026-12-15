@@ -306,7 +306,7 @@ bool tree_sitter_python_external_scanner_scan(void *payload, TSLexer *lexer, con
         if (scanner->indents.size > 0) {
             uint16_t current_indent_length = *array_back(&scanner->indents);
 
-            if (valid_symbols[INDENT] && indent_length > current_indent_length) {
+            if (valid_symbols[INDENT] && !error_recovery_mode && indent_length > current_indent_length) {
                 array_push(&scanner->indents, indent_length);
                 lexer->result_symbol = INDENT;
                 return true;

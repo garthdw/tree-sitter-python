@@ -83,4 +83,54 @@ mod tests {
             source.len()
         );
     }
+
+    #[test]
+    fn test_a_method_missing_its_colon_keeps_the_next_method_in_its_class() {
+        let source = "\
+def good():
+    return 1
+
+
+class Box:
+    def size(self)
+        return 4
+
+    def grow(self):
+        return 3
+";
+        let mut parser = tree_sitter::Parser::new();
+        parser.set_language(&super::LANGUAGE.into()).unwrap();
+        let tree = parser.parse(source, None).unwrap();
+        let name = |node: tree_sitter::Node| {
+            node.child_by_field_name("name")
+                .map(|name| &source[name.byte_range()])
+        };
+
+        let mut cursor = tree.walk();
+        let mut grow = None;
+        'walk: loop {
+            let node = cursor.node();
+            if node.kind() == "function_definition" && name(node) == Some("grow") {
+                grow = Some(node);
+                break;
+            }
+            if cursor.goto_first_child() {
+                continue;
+            }
+            while !cursor.goto_next_sibling() {
+                if !cursor.goto_parent() {
+                    break 'walk;
+                }
+            }
+        }
+        let grow = grow.expect("no function named grow");
+        let class = std::iter::successors(grow.parent(), |node| node.parent())
+            .find(|node| node.kind() == "class_definition");
+        assert_eq!(
+            class.and_then(name),
+            Some("Box"),
+            "{}",
+            tree.root_node().to_sexp()
+        );
+    }
 }
