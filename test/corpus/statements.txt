@@ -1937,3 +1937,41 @@ class C:
     body: (block
       (expression_statement
         (identifier)))))
+
+================================================================================
+Indentation between brackets after an operator
+================================================================================
+
+def f():
+    x = (1 +
+2)
+    y = [not
+z]
+    return {a:
+1}
+
+--------------------------------------------------------------------------------
+
+(module
+  (function_definition
+    name: (identifier)
+    parameters: (parameters)
+    body: (block
+      (expression_statement
+        (assignment
+          left: (identifier)
+          right: (parenthesized_expression
+            (binary_operator
+              left: (integer)
+              right: (integer)))))
+      (expression_statement
+        (assignment
+          left: (identifier)
+          right: (list
+            (not_operator
+              argument: (identifier)))))
+      (return_statement
+        (dictionary
+          (pair
+            key: (identifier)
+            value: (integer)))))))

@@ -20,6 +20,9 @@ enum TokenType {
     CLOSE_BRACE,
     EXCEPT,
     LINE_CONTINUATION,
+    OPEN_BRACKET,
+    OPEN_PAREN,
+    OPEN_BRACE,
 };
 
 typedef enum {
@@ -87,17 +90,81 @@ typedef struct {
     Array(uint16_t) indents;
     Array(Delimiter) delimiters;
     bool inside_interpolated_string;
+    // How deeply brackets nest here, as in CPython's tokenizer. Braces count
+    // only outside strings, where they can't delimit an interpolation.
+    uint16_t bracket_depth;
 } Scanner;
 
 static inline void advance(TSLexer *lexer) { lexer->advance(lexer, false); }
 
 static inline void skip(TSLexer *lexer) { lexer->advance(lexer, true); }
 
+// Returns every bracket, valid here or not, so that the nesting depth stays in
+// step with the source.
+static bool scan_bracket(Scanner *scanner, TSLexer *lexer) {
+    enum TokenType symbol;
+    switch (lexer->lookahead) {
+        case '[': symbol = OPEN_BRACKET; break;
+        case '(': symbol = OPEN_PAREN; break;
+        case '{': symbol = OPEN_BRACE; break;
+        case ']': symbol = CLOSE_BRACKET; break;
+        case ')': symbol = CLOSE_PAREN; break;
+        case '}': symbol = CLOSE_BRACE; break;
+        default: return false;
+    }
+    if ((symbol == OPEN_BRACE || symbol == CLOSE_BRACE) && scanner->delimiters.size > 0) {
+        return false;
+    }
+    advance(lexer);
+    lexer->mark_end(lexer);
+    lexer->result_symbol = symbol;
+    if (symbol == OPEN_BRACKET || symbol == OPEN_PAREN || symbol == OPEN_BRACE) {
+        if (scanner->bracket_depth < UINT16_MAX) {
+            scanner->bracket_depth++;
+        }
+    } else if (scanner->bracket_depth > 0) {
+        scanner->bracket_depth--;
+    }
+    return true;
+}
+
+// Whether a line can start with a keyword that never occurs between brackets.
+// The letters exclude string prefixes, since reading the word consumes them.
+static inline bool may_start_statement_keyword(int32_t c) {
+    return c == 'a' || c == 'c' || c == 'd' || c == 'e' || c == 'g' || c == 'i' || c == 'n' || c == 'p' ||
+           c == 'w';
+}
+
+// Reads a word and reports whether it is a keyword that starts a statement and
+// can't occur between brackets, which shows that a bracket was left open.
+static bool scan_statement_keyword(TSLexer *lexer) {
+    static const char *const keywords[] = {"assert", "class",  "continue", "def",      "del",  "elif", "except",
+                                           "global", "import", "nonlocal", "pass",     "while", "with"};
+    char word[9];
+    size_t length = 0;
+    while (lexer->lookahead >= 'a' && lexer->lookahead <= 'z' && length < sizeof(word) - 1) {
+        word[length++] = (char)lexer->lookahead;
+        advance(lexer);
+    }
+    word[length] = '\0';
+    int32_t c = lexer->lookahead;
+    if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_' || c > 127) {
+        return false;
+    }
+    for (size_t i = 0; i < sizeof(keywords) / sizeof(keywords[0]); i++) {
+        if (strcmp(word, keywords[i]) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
 bool tree_sitter_python_external_scanner_scan(void *payload, TSLexer *lexer, const bool *valid_symbols) {
     Scanner *scanner = (Scanner *)payload;
 
     bool error_recovery_mode = valid_symbols[STRING_CONTENT] && valid_symbols[INDENT];
-    bool within_brackets = valid_symbols[CLOSE_BRACE] || valid_symbols[CLOSE_PAREN] || valid_symbols[CLOSE_BRACKET];
+    bool within_brackets = scanner->bracket_depth > 0 || valid_symbols[CLOSE_BRACE] ||
+                           valid_symbols[CLOSE_PAREN] || valid_symbols[CLOSE_BRACKET];
 
     bool advanced_once = false;
     if (valid_symbols[ESCAPE_INTERPOLATION] && scanner->delimiters.size > 0 &&
@@ -302,6 +369,19 @@ bool tree_sitter_python_external_scanner_scan(void *payload, TSLexer *lexer, con
         }
     }
 
+    bool next_tok_is_string_start =
+        lexer->lookahead == '\"' || lexer->lookahead == '\'' || lexer->lookahead == '`';
+
+    // A line between brackets that starts with a statement keyword shows that a
+    // bracket was left open, so a dedent can recover the block structure.
+    bool peeked_word = false;
+    bool bracket_left_open = false;
+    if (found_end_of_line && scanner->bracket_depth > 0 && first_comment_indent_length == -1 &&
+        may_start_statement_keyword(lexer->lookahead)) {
+        peeked_word = true;
+        bracket_left_open = scan_statement_keyword(lexer);
+    }
+
     if (found_end_of_line) {
         if (scanner->indents.size > 0) {
             uint16_t current_indent_length = *array_back(&scanner->indents);
@@ -312,12 +392,9 @@ bool tree_sitter_python_external_scanner_scan(void *payload, TSLexer *lexer, con
                 return true;
             }
 
-            bool next_tok_is_string_start =
-                lexer->lookahead == '\"' || lexer->lookahead == '\'' || lexer->lookahead == '`';
-
             if ((valid_symbols[DEDENT] ||
                  (!valid_symbols[NEWLINE] && !(valid_symbols[STRING_START] && next_tok_is_string_start) &&
-                  !within_brackets)) &&
+                  (!within_brackets || bracket_left_open))) &&
                 indent_length < current_indent_length && !scanner->inside_interpolated_string &&
 
                 // Wait to create a dedent token until we've consumed any
@@ -325,6 +402,9 @@ bool tree_sitter_python_external_scanner_scan(void *payload, TSLexer *lexer, con
                 // whose indentation matches the current block.
                 first_comment_indent_length < (int32_t)current_indent_length) {
                 array_pop(&scanner->indents);
+                if (bracket_left_open) {
+                    scanner->bracket_depth = 0;
+                }
                 lexer->result_symbol = DEDENT;
                 return true;
             }
@@ -336,9 +416,19 @@ bool tree_sitter_python_external_scanner_scan(void *payload, TSLexer *lexer, con
         }
     }
 
+    // The word was read past the start of the next token.
+    if (peeked_word) {
+        return false;
+    }
+
     if (line_continuation_at_eof) {
         lexer->mark_end(lexer);
         lexer->result_symbol = LINE_CONTINUATION;
+        return true;
+    }
+
+    // A skipped comment or line continuation would be lost inside the token.
+    if (!skipped_extra && first_comment_indent_length == -1 && scan_bracket(scanner, lexer)) {
         return true;
     }
 
@@ -411,6 +501,8 @@ unsigned tree_sitter_python_external_scanner_serialize(void *payload, char *buff
     size_t size = 0;
 
     buffer[size++] = (char)scanner->inside_interpolated_string;
+    buffer[size++] = (char)(scanner->bracket_depth & 0xFF);
+    buffer[size++] = (char)((scanner->bracket_depth >> 8) & 0xFF);
 
     size_t delimiter_count = scanner->delimiters.size;
     if (delimiter_count > UINT8_MAX) {
@@ -439,11 +531,15 @@ void tree_sitter_python_external_scanner_deserialize(void *payload, const char *
     array_delete(&scanner->delimiters);
     array_delete(&scanner->indents);
     array_push(&scanner->indents, 0);
+    scanner->inside_interpolated_string = false;
+    scanner->bracket_depth = 0;
 
     if (length > 0) {
         size_t size = 0;
 
         scanner->inside_interpolated_string = (bool)buffer[size++];
+        scanner->bracket_depth = (uint16_t)((unsigned char)buffer[size] | ((unsigned char)buffer[size + 1] << 8));
+        size += 2;
 
         size_t delimiter_count = (uint8_t)buffer[size++];
         if (delimiter_count > 0) {

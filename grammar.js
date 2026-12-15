@@ -81,8 +81,8 @@ module.exports = grammar({
     // if no dedent is expected.
     $.comment,
 
-    // Allow the external scanner to check for the validity of closing brackets
-    // so that it can avoid returning dedent tokens between brackets.
+    // The external scanner returns the brackets to track how deeply they nest,
+    // since indentation means nothing between brackets.
     ']',
     ')',
     '}',
@@ -91,6 +91,10 @@ module.exports = grammar({
     // A line continuation at the end of input has no new line for the `line_continuation` token to
     // match, so the external scanner matches it.
     $.line_continuation,
+
+    '[',
+    '(',
+    '{',
   ],
 
   inline: $ => [
