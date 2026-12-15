@@ -1049,7 +1049,7 @@ module.exports = grammar({
 
     dictionary_comprehension: $ => seq(
       '{',
-      field('body', $.pair),
+      field('body', choice($.pair, $.dictionary_splat)),
       $._comprehension_clauses,
       '}',
     ),

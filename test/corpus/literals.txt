@@ -989,6 +989,75 @@ Dictionary comprehensions
         (identifier)))))
 
 ================================================================================
+Unpacking in comprehensions
+================================================================================
+
+[*("prefix", x) for x in xs]
+{*("prefix", x) for x in xs}
+(*("prefix", x) for x in xs)
+{**x for x in xs}
+{**f(x) for x in xs if x}
+
+--------------------------------------------------------------------------------
+
+(module
+  (expression_statement
+    (list_comprehension
+      body: (list_splat
+        (tuple
+          (string
+            (string_start)
+            (string_content)
+            (string_end))
+          (identifier)))
+      (for_in_clause
+        left: (identifier)
+        right: (identifier))))
+  (expression_statement
+    (set_comprehension
+      body: (list_splat
+        (tuple
+          (string
+            (string_start)
+            (string_content)
+            (string_end))
+          (identifier)))
+      (for_in_clause
+        left: (identifier)
+        right: (identifier))))
+  (expression_statement
+    (generator_expression
+      body: (list_splat
+        (tuple
+          (string
+            (string_start)
+            (string_content)
+            (string_end))
+          (identifier)))
+      (for_in_clause
+        left: (identifier)
+        right: (identifier))))
+  (expression_statement
+    (dictionary_comprehension
+      body: (dictionary_splat
+        (identifier))
+      (for_in_clause
+        left: (identifier)
+        right: (identifier))))
+  (expression_statement
+    (dictionary_comprehension
+      body: (dictionary_splat
+        (call
+          function: (identifier)
+          arguments: (argument_list
+            (identifier))))
+      (for_in_clause
+        left: (identifier)
+        right: (identifier))
+      (if_clause
+        (identifier)))))
+
+================================================================================
 Sets
 ================================================================================
 

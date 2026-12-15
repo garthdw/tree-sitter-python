@@ -1450,6 +1450,10 @@
         "required": true,
         "types": [
           {
+            "type": "dictionary_splat",
+            "named": true
+          },
+          {
             "type": "pair",
             "named": true
           }
