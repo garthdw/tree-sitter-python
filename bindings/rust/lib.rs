@@ -72,16 +72,26 @@ mod tests {
         count.load(Ordering::Relaxed)
     }
 
-    #[test]
-    fn test_comment_lines_after_a_one_line_suite_are_lexed_in_linear_time() {
-        let lines = 1000;
-        let source = format!("def h(): pass\n{}", "# x\n".repeat(lines));
-        let lexed = lexed_characters(&source);
+    fn assert_lexed_in_linear_time(source: &str) {
+        let lexed = lexed_characters(source);
         assert!(
             lexed < 10 * source.len(),
             "lexed {lexed} characters for a {}-byte source",
             source.len()
         );
+    }
+
+    #[test]
+    fn test_comment_lines_after_a_one_line_suite_are_lexed_in_linear_time() {
+        assert_lexed_in_linear_time(&format!("def h(): pass\n{}", "# x\n".repeat(1000)));
+    }
+
+    #[test]
+    fn test_comment_lines_indented_less_than_their_block_are_lexed_in_linear_time() {
+        assert_lexed_in_linear_time(&format!(
+            "def f():\n    x = 1\n{}    y = 2\n",
+            "#    z = 3\n".repeat(1000)
+        ));
     }
 
     #[test]

@@ -44,6 +44,7 @@ module.exports = grammar({
     $.comment,
     /[\s\f\uFEFF\u2060\u200B]|\r?\n/,
     $.line_continuation,
+    $._comments_keep_indent,
   ],
 
   conflicts: $ => [
@@ -95,6 +96,11 @@ module.exports = grammar({
     '[',
     '(',
     '{',
+
+    // An empty token before a run of comment lines that leaves the
+    // indentation as it is. The scanner reads ahead to the next line of code
+    // once, here, instead of from every comment line in the run.
+    $._comments_keep_indent,
   ],
 
   inline: $ => [

@@ -6500,6 +6500,10 @@
     {
       "type": "SYMBOL",
       "name": "line_continuation"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_comments_keep_indent"
     }
   ],
   "conflicts": [
@@ -6605,6 +6609,10 @@
     {
       "type": "STRING",
       "value": "{"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_comments_keep_indent"
     }
   ],
   "inline": [

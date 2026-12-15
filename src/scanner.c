@@ -23,6 +23,7 @@ enum TokenType {
     OPEN_BRACKET,
     OPEN_PAREN,
     OPEN_BRACE,
+    COMMENTS_KEEP_INDENT,
 };
 
 typedef enum {
@@ -93,6 +94,9 @@ typedef struct {
     // How deeply brackets nest here, as in CPython's tokenizer. Braces count
     // only outside strings, where they can't delimit an interpolation.
     uint16_t bracket_depth;
+    // Set by COMMENTS_KEEP_INDENT: the comment lines up to the next line of
+    // code leave the indentation as it is.
+    bool comments_keep_indent;
 } Scanner;
 
 static inline void advance(TSLexer *lexer) { lexer->advance(lexer, false); }
@@ -163,6 +167,10 @@ bool tree_sitter_python_external_scanner_scan(void *payload, TSLexer *lexer, con
     Scanner *scanner = (Scanner *)payload;
 
     bool error_recovery_mode = valid_symbols[STRING_CONTENT] && valid_symbols[INDENT];
+    // Only scans before the next token may rely on the flag, so that token
+    // clears it.
+    bool comments_keep_indent = scanner->comments_keep_indent && !valid_symbols[NEWLINE] && !error_recovery_mode;
+    scanner->comments_keep_indent = false;
     bool within_brackets = scanner->bracket_depth > 0 || valid_symbols[CLOSE_BRACE] ||
                            valid_symbols[CLOSE_PAREN] || valid_symbols[CLOSE_BRACKET];
 
@@ -286,6 +294,7 @@ bool tree_sitter_python_external_scanner_scan(void *payload, TSLexer *lexer, con
     // indentation from before the first of them, unless that is zero.
     uint16_t continuation_indent_length = 0;
     int32_t first_comment_indent_length = -1;
+    bool read_past_comments = false;
     for (;;) {
         if (lexer->lookahead == '\n') {
             found_end_of_line = true;
@@ -311,6 +320,11 @@ bool tree_sitter_python_external_scanner_scan(void *payload, TSLexer *lexer, con
             if (!found_end_of_line) {
                 return false;
             }
+            // An earlier scan read this run of comments and found that no
+            // token comes before it.
+            if (comments_keep_indent) {
+                return false;
+            }
             if (first_comment_indent_length == -1) {
                 first_comment_indent_length = (int32_t)indent_length;
                 // The remaining comments only matter for the indentation of
@@ -327,6 +341,7 @@ bool tree_sitter_python_external_scanner_scan(void *payload, TSLexer *lexer, con
                 }
             }
             skipped_extra = true;
+            read_past_comments = true;
             while (lexer->lookahead && lexer->lookahead != '\n') {
                 skip(lexer);
             }
@@ -416,6 +431,14 @@ bool tree_sitter_python_external_scanner_scan(void *payload, TSLexer *lexer, con
         }
     }
 
+    // The comments ahead were read to the next line of code, which needs no
+    // INDENT or DEDENT. Record that for the rest of the run.
+    if (read_past_comments && valid_symbols[COMMENTS_KEEP_INDENT] && !error_recovery_mode) {
+        scanner->comments_keep_indent = true;
+        lexer->result_symbol = COMMENTS_KEEP_INDENT;
+        return true;
+    }
+
     // The word was read past the start of the next token.
     if (peeked_word) {
         return false;
@@ -500,7 +523,7 @@ unsigned tree_sitter_python_external_scanner_serialize(void *payload, char *buff
 
     size_t size = 0;
 
-    buffer[size++] = (char)scanner->inside_interpolated_string;
+    buffer[size++] = (char)(scanner->inside_interpolated_string | (scanner->comments_keep_indent << 1));
     buffer[size++] = (char)(scanner->bracket_depth & 0xFF);
     buffer[size++] = (char)((scanner->bracket_depth >> 8) & 0xFF);
 
@@ -532,12 +555,15 @@ void tree_sitter_python_external_scanner_deserialize(void *payload, const char *
     array_delete(&scanner->indents);
     array_push(&scanner->indents, 0);
     scanner->inside_interpolated_string = false;
+    scanner->comments_keep_indent = false;
     scanner->bracket_depth = 0;
 
     if (length > 0) {
         size_t size = 0;
 
-        scanner->inside_interpolated_string = (bool)buffer[size++];
+        scanner->inside_interpolated_string = buffer[size] & 1;
+        scanner->comments_keep_indent = (buffer[size] & 2) != 0;
+        size++;
         scanner->bracket_depth = (uint16_t)((unsigned char)buffer[size] | ((unsigned char)buffer[size + 1] << 8));
         size += 2;
 
