@@ -1655,6 +1655,72 @@ type IntOrStrSequence[T: (int, str)] = Sequence[T]  # TypeVar with constraints
   (comment))
 
 ================================================================================
+Type used as a name, not a type alias
+================================================================================
+
+type X = int
+type X[T] = list[T]
+type(x).y = 1
+type(x)[0] = 1
+type = 1
+print(type)
+type(x)
+
+--------------------------------------------------------------------------------
+
+(module
+  (type_alias_statement
+    (type
+      (identifier))
+    (type
+      (identifier)))
+  (type_alias_statement
+    (type
+      (generic_type
+        (identifier)
+        (type_parameter
+          (type
+            (identifier)))))
+    (type
+      (generic_type
+        (identifier)
+        (type_parameter
+          (type
+            (identifier))))))
+  (expression_statement
+    (assignment
+      (attribute
+        (call
+          (identifier)
+          (argument_list
+            (identifier)))
+        (identifier))
+      (integer)))
+  (expression_statement
+    (assignment
+      (subscript
+        (call
+          (identifier)
+          (argument_list
+            (identifier)))
+        (integer))
+      (integer)))
+  (expression_statement
+    (assignment
+      (identifier)
+      (integer)))
+  (expression_statement
+    (call
+      (identifier)
+      (argument_list
+        (identifier))))
+  (expression_statement
+    (call
+      (identifier)
+      (argument_list
+        (identifier)))))
+
+================================================================================
 Generic Function Definitions
 ================================================================================
 
