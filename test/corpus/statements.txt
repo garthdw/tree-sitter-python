@@ -117,6 +117,54 @@ from __future__ import (absolute_import, division, print_function,
       (identifier))))
 
 ================================================================================
+Lazy import statements
+================================================================================
+
+lazy import json
+lazy import numpy as np
+lazy from pathlib import Path
+lazy from os.path import join, exists
+lazy = True
+x = lazy
+
+--------------------------------------------------------------------------------
+
+(module
+  (lazy_import_statement
+    (import_statement
+      (dotted_name
+        (identifier))))
+  (lazy_import_statement
+    (import_statement
+      (aliased_import
+        (dotted_name
+          (identifier))
+        (identifier))))
+  (lazy_import_statement
+    (import_from_statement
+      (dotted_name
+        (identifier))
+      (dotted_name
+        (identifier))))
+  (lazy_import_statement
+    (import_from_statement
+      (dotted_name
+        (identifier)
+        (identifier))
+      (dotted_name
+        (identifier))
+      (dotted_name
+        (identifier))))
+  (expression_statement
+    (assignment
+      (identifier)
+      (true)))
+  (expression_statement
+    (assignment
+      (identifier)
+      (identifier))))
+
+================================================================================
 Print statements
 ================================================================================
 
@@ -1440,6 +1488,107 @@ foo; bar;
     (identifier)))
 
 ================================================================================
+Type parameter defaults
+================================================================================
+
+class Container[T = str]: ...
+def convert[T: Base = Derived](x: T): ...
+type Box[T, U = list[T],] = tuple[T, U]
+type Callback[**P = [int, str]] = Callable[P, int]
+class Row[*Ts = *tuple[int, ...]]: ...
+type Alias[type = int] = type
+
+--------------------------------------------------------------------------------
+
+(module
+  (class_definition
+    (identifier)
+    (type_parameter
+      (default_type_parameter
+        (identifier)
+        (identifier)))
+    (block
+      (expression_statement
+        (ellipsis))))
+  (function_definition
+    (identifier)
+    (type_parameter
+      (default_type_parameter
+        (identifier)
+        (type
+          (identifier))
+        (identifier)))
+    (parameters
+      (typed_parameter
+        (identifier)
+        (type
+          (identifier))))
+    (block
+      (expression_statement
+        (ellipsis))))
+  (type_alias_statement
+    (type
+      (generic_type
+        (identifier)
+        (type_parameter
+          (type
+            (identifier))
+          (default_type_parameter
+            (identifier)
+            (subscript
+              (identifier)
+              (identifier))))))
+    (type
+      (generic_type
+        (identifier)
+        (type_parameter
+          (type
+            (identifier))
+          (type
+            (identifier))))))
+  (type_alias_statement
+    (type
+      (generic_type
+        (identifier)
+        (type_parameter
+          (default_type_parameter
+            (identifier)
+            (list
+              (identifier)
+              (identifier))))))
+    (type
+      (generic_type
+        (identifier)
+        (type_parameter
+          (type
+            (identifier))
+          (type
+            (identifier))))))
+  (class_definition
+    (identifier)
+    (type_parameter
+      (default_type_parameter
+        (identifier)
+        (list_splat
+          (subscript
+            (identifier)
+            (identifier)
+            (ellipsis)))))
+    (block
+      (expression_statement
+        (ellipsis))))
+  (type_alias_statement
+    (type
+      (generic_type
+        (identifier)
+        (type_parameter
+          (default_type_parameter
+            (identifier)
+            (identifier)))))
+    (type
+      (identifier))))
+
+================================================================================
 Type Alias Statements
 ================================================================================
 
@@ -1554,6 +1703,72 @@ type IntOrStrSequence[T: (int, str)] = Sequence[T]  # TypeVar with constraints
   (comment))
 
 ================================================================================
+Type used as a name, not a type alias
+================================================================================
+
+type X = int
+type X[T] = list[T]
+type(x).y = 1
+type(x)[0] = 1
+type = 1
+print(type)
+type(x)
+
+--------------------------------------------------------------------------------
+
+(module
+  (type_alias_statement
+    (type
+      (identifier))
+    (type
+      (identifier)))
+  (type_alias_statement
+    (type
+      (generic_type
+        (identifier)
+        (type_parameter
+          (type
+            (identifier)))))
+    (type
+      (generic_type
+        (identifier)
+        (type_parameter
+          (type
+            (identifier))))))
+  (expression_statement
+    (assignment
+      (attribute
+        (call
+          (identifier)
+          (argument_list
+            (identifier)))
+        (identifier))
+      (integer)))
+  (expression_statement
+    (assignment
+      (subscript
+        (call
+          (identifier)
+          (argument_list
+            (identifier)))
+        (integer))
+      (integer)))
+  (expression_statement
+    (assignment
+      (identifier)
+      (integer)))
+  (expression_statement
+    (call
+      (identifier)
+      (argument_list
+        (identifier))))
+  (expression_statement
+    (call
+      (identifier)
+      (argument_list
+        (identifier)))))
+
+================================================================================
 Generic Function Definitions
 ================================================================================
 
@@ -1626,3 +1841,137 @@ def more_generic[T, *Ts, **P]():
                               (identifier)))))))))))))
       (return_statement
         (identifier)))))
+
+================================================================================
+Line continuation at the end of input
+================================================================================
+
+x = 1 \
+--------------------------------------------------------------------------------
+
+(module
+  (expression_statement
+    (assignment
+      left: (identifier)
+      right: (integer)))
+  (line_continuation))
+
+================================================================================
+Tabs advance to the next tab stop
+================================================================================
+
+if a:
+ 	if b:
+         x
+
+--------------------------------------------------------------------------------
+
+(module
+  (if_statement
+    condition: (identifier)
+    consequence: (block
+      (if_statement
+        condition: (identifier)
+        consequence: (block
+          (expression_statement
+            (identifier)))))))
+
+================================================================================
+Line continuations at the start of an indented line
+================================================================================
+
+if True:
+    \
+        1
+    \
+2
+else:
+    3
+if a:
+    \
+	y
+    @d
+    \
+        def f(): pass
+z
+class C:
+\
+    x
+
+--------------------------------------------------------------------------------
+
+(module
+  (if_statement
+    condition: (true)
+    (line_continuation)
+    consequence: (block
+      (expression_statement
+        (integer))
+      (line_continuation)
+      (expression_statement
+        (integer)))
+    alternative: (else_clause
+      body: (block
+        (expression_statement
+          (integer)))))
+  (if_statement
+    condition: (identifier)
+    (line_continuation)
+    consequence: (block
+      (expression_statement
+        (identifier))
+      (decorated_definition
+        (decorator
+          (identifier))
+        (line_continuation)
+        definition: (function_definition
+          name: (identifier)
+          parameters: (parameters)
+          body: (block
+            (pass_statement))))))
+  (expression_statement
+    (identifier))
+  (class_definition
+    name: (identifier)
+    (line_continuation)
+    body: (block
+      (expression_statement
+        (identifier)))))
+
+================================================================================
+Indentation between brackets after an operator
+================================================================================
+
+def f():
+    x = (1 +
+2)
+    y = [not
+z]
+    return {a:
+1}
+
+--------------------------------------------------------------------------------
+
+(module
+  (function_definition
+    name: (identifier)
+    parameters: (parameters)
+    body: (block
+      (expression_statement
+        (assignment
+          left: (identifier)
+          right: (parenthesized_expression
+            (binary_operator
+              left: (integer)
+              right: (integer)))))
+      (expression_statement
+        (assignment
+          left: (identifier)
+          right: (list
+            (not_operator
+              argument: (identifier)))))
+      (return_statement
+        (dictionary
+          (pair
+            key: (identifier)
+            value: (integer)))))))

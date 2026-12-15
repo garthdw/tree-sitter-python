@@ -1,4 +1,25 @@
 ====================================
+Type argument cannot have a default
+:error
+====================================
+
+x: list[T = str]
+
+---
+
+(module
+  (assignment
+    (identifier)
+    (type
+      (generic_type
+        (identifier)
+        (type_parameter
+          (ERROR
+            (identifier))
+          (type
+            (identifier)))))))
+
+====================================
 An error before a string literal
 :error
 ====================================
@@ -72,3 +93,25 @@ def test_incomplete_call():
         (comment)
         (block
           (pass_statement))))))
+
+========================
+Double-starred subscript
+:error
+========================
+
+values[**keys]
+
+---
+
+(ERROR)
+
+================================================
+Unparenthesized assignment in a starred subscript
+:error
+================================================
+
+values[*key := values]
+
+---
+
+(ERROR)

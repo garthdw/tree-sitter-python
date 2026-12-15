@@ -31,7 +31,8 @@ const PREC = {
   times: 19,
   unary: 20,
   power: 21,
-  call: 22,
+  await: 22,
+  call: 23,
 };
 
 const SEMICOLON = ';';
@@ -43,6 +44,7 @@ module.exports = grammar({
     $.comment,
     /[\s\f\uFEFF\u2060\u200B]|\r?\n/,
     $.line_continuation,
+    $._comments_keep_indent,
   ],
 
   conflicts: $ => [
@@ -53,13 +55,11 @@ module.exports = grammar({
     [$.with_item, $._collection_elements],
     [$.named_expression, $.as_pattern],
     [$.print_statement, $.primary_expression],
-    [$.type_alias_statement, $.primary_expression],
+    [$.default_type_parameter, $.primary_expression],
     [$.match_statement, $.primary_expression],
   ],
 
   supertypes: $ => [
-    $._simple_statement,
-    $._compound_statement,
     $.expression,
     $.primary_expression,
     $.pattern,
@@ -82,12 +82,25 @@ module.exports = grammar({
     // if no dedent is expected.
     $.comment,
 
-    // Allow the external scanner to check for the validity of closing brackets
-    // so that it can avoid returning dedent tokens between brackets.
+    // The external scanner returns the brackets to track how deeply they nest,
+    // since indentation means nothing between brackets.
     ']',
     ')',
     '}',
     'except',
+
+    // A line continuation at the end of input has no new line for the `line_continuation` token to
+    // match, so the external scanner matches it.
+    $.line_continuation,
+
+    '[',
+    '(',
+    '{',
+
+    // An empty token before a run of comment lines that leaves the
+    // indentation as it is. The scanner reads ahead to the next line of code
+    // once, here, instead of from every comment line in the run.
+    $._comments_keep_indent,
   ],
 
   inline: $ => [
@@ -133,6 +146,7 @@ module.exports = grammar({
     _simple_statement: $ => choice(
       $.future_import_statement,
       $.import_statement,
+      $.lazy_import_statement,
       $.import_from_statement,
       $.print_statement,
       $.assert_statement,
@@ -191,6 +205,14 @@ module.exports = grammar({
         $.aliased_import,
       ))),
       optional(','),
+    ),
+
+    lazy_import_statement: $ => seq(
+      'lazy',
+      choice(
+        $.import_statement,
+        $.import_from_statement,
+      ),
     ),
 
     aliased_import: $ => seq(
@@ -400,7 +422,7 @@ module.exports = grammar({
       optional('async'),
       'def',
       field('name', $.identifier),
-      field('type_parameters', optional($.type_parameter)),
+      field('type_parameters', optional(alias($._declaration_type_parameters, $.type_parameter))),
       field('parameters', $.parameters),
       optional(
         seq(
@@ -424,6 +446,11 @@ module.exports = grammar({
       '*',
       $.expression,
     ),
+
+    _star_expression: $ => prec(-1, seq(
+      '*',
+      $.primary_expression,
+    )),
 
     dictionary_splat: $ => seq(
       '**',
@@ -453,15 +480,24 @@ module.exports = grammar({
 
     type_alias_statement: $ => prec.dynamic(1, seq(
       'type',
-      field('left', $.type),
+      field('left', alias($._type_alias_name, $.type)),
       '=',
       field('right', $.type),
     )),
 
+    _type_alias_name: $ => choice(
+      $.identifier,
+      alias($._generic_type_alias_name, $.generic_type),
+    ),
+    _generic_type_alias_name: $ => seq(
+      $.identifier,
+      alias($._declaration_type_parameters, $.type_parameter),
+    ),
+
     class_definition: $ => seq(
       'class',
       field('name', $.identifier),
-      field('type_parameters', optional($.type_parameter)),
+      field('type_parameters', optional(alias($._declaration_type_parameters, $.type_parameter))),
       field('superclasses', optional($.argument_list)),
       ':',
       field('body', $._suite),
@@ -471,6 +507,28 @@ module.exports = grammar({
       commaSep1($.type),
       optional(','),
       ']',
+    ),
+    _declaration_type_parameters: $ => seq(
+      '[',
+      commaSep1(choice($.type, $.default_type_parameter)),
+      optional(','),
+      ']',
+    ),
+    default_type_parameter: $ => choice(
+      seq(
+        field('name', choice($.identifier, $.keyword_identifier)),
+        optional(seq(':', field('bound', $.type))),
+        '=',
+        field('default', $.expression),
+      ),
+      seq(
+        '**', field('name', choice($.identifier, $.keyword_identifier)),
+        '=', field('default', $.expression),
+      ),
+      seq(
+        '*', field('name', choice($.identifier, $.keyword_identifier)),
+        '=', field('default', choice($.expression, $.list_splat)),
+      ),
     ),
 
     parenthesized_list_splat: $ => prec(PREC.parenthesized_list_splat, seq(
@@ -558,7 +616,7 @@ module.exports = grammar({
       $.true,
       $.false,
       $.none,
-      seq(optional('-'), choice($.integer, $.float)),
+      seq(optional(choice('-', '+')), choice($.integer, $.float)),
       $.complex_pattern,
       $.dotted_name,
       '_',
@@ -716,6 +774,7 @@ module.exports = grammar({
       $.conditional_expression,
       $.named_expression,
       $.as_pattern,
+      alias($._star_expression, $.list_splat),
     ),
 
     primary_expression: $ => choice(
@@ -744,7 +803,6 @@ module.exports = grammar({
       $.parenthesized_expression,
       $.generator_expression,
       $.ellipsis,
-      alias($.list_splat_pattern, $.list_splat),
     ),
 
     not_operator: $ => prec(PREC.not, seq(
@@ -1001,7 +1059,7 @@ module.exports = grammar({
 
     dictionary_comprehension: $ => seq(
       '{',
-      field('body', $.pair),
+      field('body', choice($.pair, $.dictionary_splat)),
       $._comprehension_clauses,
       '}',
     ),
@@ -1175,7 +1233,7 @@ module.exports = grammar({
         $.identifier,
       )),
       alias(
-        choice('type', 'match'),
+        choice('type', 'match', 'lazy'),
         $.identifier,
       ),
     ),
@@ -1184,14 +1242,14 @@ module.exports = grammar({
     false: _ => 'False',
     none: _ => 'None',
 
-    await: $ => prec(PREC.unary, seq(
+    await: $ => prec(PREC.await, seq(
       'await',
       $.primary_expression,
     )),
 
     comment: _ => token(seq('#', /.*/)),
 
-    line_continuation: _ => token(seq('\\', choice(seq(optional('\r'), '\n'), '\0'))),
+    line_continuation: _ => token(seq('\\', optional('\r'), '\n')),
 
     positional_separator: _ => '/',
     keyword_separator: _ => '*',
