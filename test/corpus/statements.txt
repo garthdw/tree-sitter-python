@@ -1855,3 +1855,23 @@ x = 1 \
       left: (identifier)
       right: (integer)))
   (line_continuation))
+
+================================================================================
+Tabs advance to the next tab stop
+================================================================================
+
+if a:
+ 	if b:
+         x
+
+--------------------------------------------------------------------------------
+
+(module
+  (if_statement
+    condition: (identifier)
+    consequence: (block
+      (if_statement
+        condition: (identifier)
+        consequence: (block
+          (expression_statement
+            (identifier)))))))

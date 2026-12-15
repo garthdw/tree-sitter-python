@@ -228,7 +228,7 @@ bool tree_sitter_python_external_scanner_scan(void *payload, TSLexer *lexer, con
             indent_length = 0;
             skip(lexer);
         } else if (lexer->lookahead == '\t') {
-            indent_length += 8;
+            indent_length = (indent_length / 8 + 1) * 8;
             skip(lexer);
         } else if (lexer->lookahead == '#' && (valid_symbols[INDENT] || valid_symbols[DEDENT] ||
                                                valid_symbols[NEWLINE] || valid_symbols[EXCEPT])) {
