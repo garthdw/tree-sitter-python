@@ -1410,3 +1410,86 @@ y: type[int] = int
             (type
               (identifier)))))
       (identifier))))
+
+================================================================================
+Slices with omitted parts in annotations
+================================================================================
+
+x: a[:]
+x: a[:c]
+x: a[b:]
+x: a[::d]
+x: a[b::d]
+x: a[:c:d]
+x: a[b:c:]
+x: a[:, :, c:d]
+
+--------------------------------------------------------------------------------
+
+(module
+  (expression_statement
+    (assignment
+      left: (identifier)
+      type: (type
+        (generic_type
+          (identifier)
+          (type_parameter
+            (slice))))))
+  (expression_statement
+    (assignment
+      left: (identifier)
+      type: (type
+        (generic_type
+          (identifier)
+          (type_parameter
+            (slice (identifier)))))))
+  (expression_statement
+    (assignment
+      left: (identifier)
+      type: (type
+        (generic_type
+          (identifier)
+          (type_parameter
+            (slice (identifier)))))))
+  (expression_statement
+    (assignment
+      left: (identifier)
+      type: (type
+        (generic_type
+          (identifier)
+          (type_parameter
+            (slice (identifier)))))))
+  (expression_statement
+    (assignment
+      left: (identifier)
+      type: (type
+        (generic_type
+          (identifier)
+          (type_parameter
+            (slice (identifier) (identifier)))))))
+  (expression_statement
+    (assignment
+      left: (identifier)
+      type: (type
+        (generic_type
+          (identifier)
+          (type_parameter
+            (slice (identifier) (identifier)))))))
+  (expression_statement
+    (assignment
+      left: (identifier)
+      type: (type
+        (generic_type
+          (identifier)
+          (type_parameter
+            (slice (identifier) (identifier)))))))
+  (expression_statement
+    (assignment
+      left: (identifier)
+      type: (type
+        (generic_type
+          (identifier)
+          (type_parameter
+            (slice)
+            (slice)
+            (type (constrained_type (type (identifier)) (type (identifier))))))))))

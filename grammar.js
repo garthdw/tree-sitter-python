@@ -58,6 +58,7 @@ module.exports = grammar({
     [$.print_statement, $.primary_expression],
     [$.default_type_parameter, $.primary_expression],
     [$.match_statement, $.primary_expression],
+    [$.type, $._partial_slice],
   ],
 
   supertypes: $ => [
@@ -505,7 +506,7 @@ module.exports = grammar({
     ),
     type_parameter: $ => seq(
       '[',
-      commaSep1($.type),
+      commaSep1(choice($.type, alias($._partial_slice, $.slice))),
       optional(','),
       ']',
     ),
@@ -980,6 +981,15 @@ module.exports = grammar({
       optional($.expression),
       optional(seq(':', optional($.expression))),
     ),
+
+    // A slice with an omitted part. In a `type_parameter`, `b:c` and `b:c:d`
+    // are constrained types, so only these can be told apart as slices. The
+    // precedence matches that of an expression in `type`, to keep both readings.
+    _partial_slice: $ => prec(1, choice(
+      seq(':', optional($.expression), optional(seq(':', optional($.expression)))),
+      seq($.expression, ':', optional(seq(':', optional($.expression)))),
+      seq($.expression, ':', $.expression, ':'),
+    )),
 
     ellipsis: _ => '...',
 
