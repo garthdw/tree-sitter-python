@@ -2,13 +2,24 @@ name: CI
 
 on:
   push:
-    branches: [master]
+    branches: [main, master]
     paths:
       - grammar.js
       - src/**
       - test/**
       - bindings/**
       - binding.gyp
+      - Cargo.lock
+      - Cargo.toml
+      - Package.resolved
+      - Package.swift
+      - go.mod
+      - go.sum
+      - package-lock.json
+      - package.json
+      - pyproject.toml
+      - setup.py
+      - .github/workflows/ci.yml
   pull_request:
     paths:
       - grammar.js
@@ -16,6 +27,17 @@ on:
       - test/**
       - bindings/**
       - binding.gyp
+      - Cargo.lock
+      - Cargo.toml
+      - Package.resolved
+      - Package.swift
+      - go.mod
+      - go.sum
+      - package-lock.json
+      - package.json
+      - pyproject.toml
+      - setup.py
+      - .github/workflows/ci.yml
 
 concurrency:
   group: ${{github.workflow}}-${{github.ref}}

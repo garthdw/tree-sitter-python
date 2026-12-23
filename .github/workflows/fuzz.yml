@@ -2,12 +2,14 @@ name: Fuzz Parser
 
 on:
   push:
-    branches: [master]
+    branches: [main, master]
     paths:
       - src/scanner.c
+      - .github/workflows/fuzz.yml
   pull_request:
     paths:
       - src/scanner.c
+      - .github/workflows/fuzz.yml
 
 jobs:
   fuzz:
