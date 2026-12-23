@@ -75,8 +75,5 @@ jobs:
         with:
           files: |
             examples/**/*.py
-            !examples/cpython/Lib/test/test_annotationlib.py
-            !examples/cpython/Lib/test/test_compile.py
-            !examples/cpython/Lib/test/test_type_params.py
           invalid-files: |
             examples/cpython/Lib/test/tokenizedata/badsyntax_3131.py
