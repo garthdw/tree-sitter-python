@@ -1490,6 +1490,8 @@ match x:
         pass
     case  3 - 5.j:
         pass
+    case +0.25 + 1.75j:
+        pass
 
 --------------------------------------------------------------------------------
 
@@ -1540,6 +1542,13 @@ match x:
         (case_pattern
           (complex_pattern
             (integer)
+            (float)))
+        (block
+          (pass_statement)))
+      (case_clause
+        (case_pattern
+          (complex_pattern
+            (float)
             (float)))
         (block
           (pass_statement))))))
@@ -1618,6 +1627,46 @@ match x:
             (integer)
             (case_pattern
               (dotted_name
+                (identifier)))))
+        (block
+          (pass_statement))))))
+
+================================================================================
+Underscore as a class pattern keyword
+================================================================================
+
+match x:
+    case C(_, _=y):
+        pass
+    case C(_=_):
+        pass
+
+--------------------------------------------------------------------------------
+
+(module
+  (match_statement
+    (identifier)
+    (block
+      (case_clause
+        (case_pattern
+          (class_pattern
+            (dotted_name
+              (identifier))
+            (case_pattern)
+            (case_pattern
+              (keyword_pattern
+                (identifier)
+                (dotted_name
+                  (identifier))))))
+        (block
+          (pass_statement)))
+      (case_clause
+        (case_pattern
+          (class_pattern
+            (dotted_name
+              (identifier))
+            (case_pattern
+              (keyword_pattern
                 (identifier)))))
         (block
           (pass_statement))))))

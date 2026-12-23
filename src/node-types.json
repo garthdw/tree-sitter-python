@@ -802,6 +802,10 @@
         "required": true,
         "types": [
           {
+            "type": "??",
+            "named": false
+          },
+          {
             "type": "and",
             "named": false
           },
@@ -3190,6 +3194,10 @@
           "named": true
         },
         {
+          "type": "slice",
+          "named": true
+        },
+        {
           "type": "type",
           "named": true
         }
@@ -3645,6 +3653,10 @@
   },
   {
     "type": ">>=",
+    "named": false
+  },
+  {
+    "type": "??",
     "named": false
   },
   {

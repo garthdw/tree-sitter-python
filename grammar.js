@@ -19,6 +19,7 @@ const PREC = {
 
   parenthesized_expression: 1,
   parenthesized_list_splat: 1,
+  coalesce: 9,
   or: 10,
   and: 11,
   not: 12,
@@ -57,6 +58,7 @@ module.exports = grammar({
     [$.print_statement, $.primary_expression],
     [$.default_type_parameter, $.primary_expression],
     [$.match_statement, $.primary_expression],
+    [$.type, $._partial_slice],
   ],
 
   supertypes: $ => [
@@ -504,7 +506,7 @@ module.exports = grammar({
     ),
     type_parameter: $ => seq(
       '[',
-      commaSep1($.type),
+      commaSep1(choice($.type, alias($._partial_slice, $.slice))),
       optional(','),
       ']',
     ),
@@ -659,7 +661,11 @@ module.exports = grammar({
       field('value', $.case_pattern),
     ),
 
-    keyword_pattern: $ => seq($.identifier, '=', $._simple_pattern),
+    keyword_pattern: $ => seq(
+      choice($.identifier, alias('_', $.identifier)),
+      '=',
+      $._simple_pattern,
+    ),
 
     splat_pattern: $ => prec(1, seq(choice('*', '**'), choice($.identifier, '_'))),
 
@@ -674,7 +680,7 @@ module.exports = grammar({
     ),
 
     complex_pattern: $ => prec(1, seq(
-      optional('-'),
+      optional(choice('-', '+')),
       choice($.integer, $.float),
       choice('+', '-'),
       choice($.integer, $.float),
@@ -819,6 +825,11 @@ module.exports = grammar({
       prec.left(PREC.or, seq(
         field('left', $.expression),
         field('operator', 'or'),
+        field('right', $.expression),
+      )),
+      prec.left(PREC.coalesce, seq(
+        field('left', $.expression),
+        field('operator', '??'),
         field('right', $.expression),
       )),
     ),
@@ -970,6 +981,15 @@ module.exports = grammar({
       optional($.expression),
       optional(seq(':', optional($.expression))),
     ),
+
+    // A slice with an omitted part. In a `type_parameter`, `b:c` and `b:c:d`
+    // are constrained types, so only these can be told apart as slices. The
+    // precedence matches that of an expression in `type`, to keep both readings.
+    _partial_slice: $ => prec(1, choice(
+      seq(':', optional($.expression), optional(seq(':', optional($.expression)))),
+      seq($.expression, ':', optional(seq(':', optional($.expression)))),
+      seq($.expression, ':', $.expression, ':'),
+    )),
 
     ellipsis: _ => '...',
 
