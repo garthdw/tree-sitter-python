@@ -1024,6 +1024,7 @@ module.exports = grammar({
       choice(
         $.identifier,
         alias('type', $.identifier),
+        $.generic_type,
       ),
       $.type_parameter,
     )),

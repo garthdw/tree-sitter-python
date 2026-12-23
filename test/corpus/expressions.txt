@@ -1493,3 +1493,20 @@ x: a[:, :, c:d]
             (slice)
             (slice)
             (type (constrained_type (type (identifier)) (type (identifier))))))))))
+
+================================================================================
+Repeated subscripts in annotations
+================================================================================
+
+x: a[b][c]
+x: a[b][c][:]
+x: d[a[b][c]]
+x: a[b][c] | None
+
+--------------------------------------------------------------------------------
+
+(module
+  (expression_statement (assignment left: (identifier) type: (type (generic_type (generic_type (identifier) (type_parameter (type (identifier)))) (type_parameter (type (identifier)))))))
+  (expression_statement (assignment left: (identifier) type: (type (generic_type (generic_type (generic_type (identifier) (type_parameter (type (identifier)))) (type_parameter (type (identifier)))) (type_parameter (slice))))))
+  (expression_statement (assignment left: (identifier) type: (type (generic_type (identifier) (type_parameter (type (generic_type (generic_type (identifier) (type_parameter (type (identifier)))) (type_parameter (type (identifier))))))))))
+  (expression_statement (assignment left: (identifier) type: (type (union_type (type (generic_type (generic_type (identifier) (type_parameter (type (identifier)))) (type_parameter (type (identifier))))) (type (none)))))))
