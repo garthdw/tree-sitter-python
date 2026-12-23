@@ -1630,3 +1630,43 @@ match x:
                 (identifier)))))
         (block
           (pass_statement))))))
+
+================================================================================
+Underscore as a class pattern keyword
+================================================================================
+
+match x:
+    case C(_, _=y):
+        pass
+    case C(_=_):
+        pass
+
+--------------------------------------------------------------------------------
+
+(module
+  (match_statement
+    (identifier)
+    (block
+      (case_clause
+        (case_pattern
+          (class_pattern
+            (dotted_name
+              (identifier))
+            (case_pattern)
+            (case_pattern
+              (keyword_pattern
+                (identifier)
+                (dotted_name
+                  (identifier))))))
+        (block
+          (pass_statement)))
+      (case_clause
+        (case_pattern
+          (class_pattern
+            (dotted_name
+              (identifier))
+            (case_pattern
+              (keyword_pattern
+                (identifier)))))
+        (block
+          (pass_statement))))))

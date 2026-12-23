@@ -660,7 +660,11 @@ module.exports = grammar({
       field('value', $.case_pattern),
     ),
 
-    keyword_pattern: $ => seq($.identifier, '=', $._simple_pattern),
+    keyword_pattern: $ => seq(
+      choice($.identifier, alias('_', $.identifier)),
+      '=',
+      $._simple_pattern,
+    ),
 
     splat_pattern: $ => prec(1, seq(choice('*', '**'), choice($.identifier, '_'))),
 
