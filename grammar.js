@@ -675,7 +675,7 @@ module.exports = grammar({
     ),
 
     complex_pattern: $ => prec(1, seq(
-      optional('-'),
+      optional(choice('-', '+')),
       choice($.integer, $.float),
       choice('+', '-'),
       choice($.integer, $.float),

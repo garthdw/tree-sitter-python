@@ -1490,6 +1490,8 @@ match x:
         pass
     case  3 - 5.j:
         pass
+    case +0.25 + 1.75j:
+        pass
 
 --------------------------------------------------------------------------------
 
@@ -1540,6 +1542,13 @@ match x:
         (case_pattern
           (complex_pattern
             (integer)
+            (float)))
+        (block
+          (pass_statement)))
+      (case_clause
+        (case_pattern
+          (complex_pattern
+            (float)
             (float)))
         (block
           (pass_statement))))))
