@@ -715,6 +715,52 @@ a and not b and c
       (identifier))))
 
 ================================================================================
+None-coalescing operator
+================================================================================
+
+a ?? b ?? c
+a ?? b or c
+a and b ?? c
+a ?? b if c ?? d else e
+lambda: a ?? b
+
+--------------------------------------------------------------------------------
+
+(module
+  (expression_statement
+    (boolean_operator
+      left: (boolean_operator
+        left: (identifier)
+        right: (identifier))
+      right: (identifier)))
+  (expression_statement
+    (boolean_operator
+      left: (identifier)
+      right: (boolean_operator
+        left: (identifier)
+        right: (identifier))))
+  (expression_statement
+    (boolean_operator
+      left: (boolean_operator
+        left: (identifier)
+        right: (identifier))
+      right: (identifier)))
+  (expression_statement
+    (conditional_expression
+      (boolean_operator
+        left: (identifier)
+        right: (identifier))
+      (boolean_operator
+        left: (identifier)
+        right: (identifier))
+      (identifier)))
+  (expression_statement
+    (lambda
+      body: (boolean_operator
+        left: (identifier)
+        right: (identifier)))))
+
+================================================================================
 Comparison operators
 ================================================================================
 

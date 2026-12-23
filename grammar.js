@@ -19,6 +19,7 @@ const PREC = {
 
   parenthesized_expression: 1,
   parenthesized_list_splat: 1,
+  coalesce: 9,
   or: 10,
   and: 11,
   not: 12,
@@ -819,6 +820,11 @@ module.exports = grammar({
       prec.left(PREC.or, seq(
         field('left', $.expression),
         field('operator', 'or'),
+        field('right', $.expression),
+      )),
+      prec.left(PREC.coalesce, seq(
+        field('left', $.expression),
+        field('operator', '??'),
         field('right', $.expression),
       )),
     ),
